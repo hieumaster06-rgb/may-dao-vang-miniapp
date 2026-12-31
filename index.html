@@ -2,22 +2,327 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Thợ Đào Vàng</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Máy Đào Vàng</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #121218;
+      --card: #1e1e28;
+      --gold: #f5b942;
+      --gold-dark: #c98a12;
+      --text: #f3f3f7;
+      --muted: #9a9ab0;
+      --accent: #2ecc71;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 16px 8px;
+      text-align: center;
+      background: linear-gradient(180deg, #1b1710 0%, var(--bg) 100%);
+    }
+    .user-name { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .gold-display {
+      font-size: 38px;
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: 0 2px 12px rgba(245, 185, 66, 0.3);
+      margin: 4px 0;
+    }
+    .stats { font-size: 14px; color: var(--muted); }
+    .mine-area {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      position: relative;
+    }
+    .mine-btn {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      border: 6px solid var(--gold-dark);
+      background: radial-gradient(circle at 35% 30%, #ffe082, #f5b942 55%, #b87300 100%);
+      box-shadow: 0 10px 30px rgba(245, 185, 66, 0.35), inset 0 -8px 18px rgba(0, 0, 0, 0.25);
+      font-size: 68px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .mine-btn span { font-size: 14px; font-weight: 700; color: #3d2400; margin-top: 4px; }
+    .mine-btn:active { transform: scale(0.93); }
+    .float-text {
+      position: fixed;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--gold);
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+      z-index: 99;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-65px) scale(1.15); }
+    }
+    .shop {
+      flex: 1;
+      padding: 12px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .shop-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .item {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .item-info { flex: 1; }
+    .item-name { font-weight: 700; font-size: 15px; }
+    .item-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item-level { color: var(--gold); font-weight: 700; font-size: 12px; margin-left: 6px; }
+    .buy-btn {
+      background: var(--gold);
+      color: #241600;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      min-width: 92px;
+      cursor: pointer;
+    }
+    .buy-btn:disabled {
+      background: #2f2f3d;
+      color: #6b6b80;
+      cursor: not-allowed;
+    }
+    .offline-banner {
+      margin: 0 16px 8px;
+      padding: 10px 12px;
+      background: rgba(46, 204, 113, 0.14);
+      border: 1px solid rgba(46, 204, 113, 0.4);
+      border-radius: 12px;
+      font-size: 13px;
+      color: #a8f0c6;
+      text-align: center;
+      display: none;
+    }
+  </style>
 </head>
-<body style="font-family: sans-serif; text-align: center; padding: 40px;">
-  <h2>Thợ Đào Vàng Mini App</h2>
-  <p id="user">Đang tải...</p>
-  <button onclick="tg.close()">Đóng</button>
+<body>
+  <header>
+    <div class="user-name" id="userName">Xin chào thợ mỏ!</div>
+    <div class="gold-display" id="gold">0</div>
+    <div class="stats">
+      Chạm: <strong id="perClick">+1</strong> | Tự động: <strong id="perSec">0</strong>/giây
+    </div>
+  </header>
+
+  <div class="offline-banner" id="offlineBanner"></div>
+
+  <div class="mine-area">
+    <button class="mine-btn" id="mineBtn">
+      ⛏️
+      <span>CHẠM ĐÀO</span>
+    </button>
+  </div>
+
+  <div class="shop">
+    <div class="shop-title">Nâng cấp & Treo máy</div>
+    <div id="shopList"></div>
+  </div>
+
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-    const u = tg.initDataUnsafe?.user;
-    document.getElementById("user").textContent = u
-      ? `Xin chào ${u.first_name}`
-      : "Mở trong Telegram để xem thông tin user";
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe?.user;
+      if (u) {
+        document.getElementById("userName").textContent = `Xin chào, ${u.first_name}!`;
+      }
+    }
+
+    const SAVE_KEY = "may_dao_vang_save_v1";
+
+    const defaultState = {
+      gold: 0,
+      lastTime: Date.now(),
+      upgrades: {
+        pickaxe: 0,
+        worker: 0,
+        cart: 0,
+        drill: 0,
+        mine: 0
+      }
+    };
+
+    const UPGRADE_DEFS = [
+      { id: "pickaxe", name: "Cuốc xịn", desc: "+1 vàng mỗi lần chạm", baseCost: 15, mult: 1.45, clickAdd: 1, secAdd: 0 },
+      { id: "worker",  name: "Thợ đào phụ", desc: "Tự động +1 vàng/giây", baseCost: 50, mult: 1.5, clickAdd: 0, secAdd: 1 },
+      { id: "cart",    name: "Xe goòng", desc: "Tự động +5 vàng/giây", baseCost: 220, mult: 1.55, clickAdd: 0, secAdd: 5 },
+      { id: "drill",   name: "Máy khoan hơi", desc: "Tự động +20 vàng/giây", baseCost: 900, mult: 1.6, clickAdd: 0, secAdd: 20 },
+      { id: "mine",    name: "Mỏ vàng tự động", desc: "Tự động +100 vàng/giây", baseCost: 4200, mult: 1.65, clickAdd: 0, secAdd: 100 }
+    ];
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          gold: Number(parsed.gold) || 0,
+          lastTime: Number(parsed.lastTime) || Date.now(),
+          upgrades: { ...defaultState.upgrades, ...(parsed.upgrades || {}) }
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      state.lastTime = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function getCost(def) {
+      const lv = state.upgrades[def.id] || 0;
+      return Math.floor(def.baseCost * Math.pow(def.mult, lv));
+    }
+
+    function getClickPower() {
+      let power = 1;
+      for (const def of UPGRADE_DEFS) {
+        power += (state.upgrades[def.id] || 0) * def.clickAdd;
+      }
+      return power;
+    }
+
+    function getSecPower() {
+      let power = 0;
+      for (const def of UPGRADE_DEFS) {
+        power += (state.upgrades[def.id] || 0) * def.secAdd;
+      }
+      return power;
+    }
+
+    function formatNum(n) {
+      return Math.floor(n).toLocaleString("vi-VN");
+    }
+
+    function checkOfflineEarnings() {
+      const now = Date.now();
+      const diffSec = Math.floor((now - state.lastTime) / 1000);
+      const secPower = getSecPower();
+      if (diffSec >= 5 && secPower > 0) {
+        const cappedSec = Math.min(diffSec, 8 * 3600); // tối đa 8 tiếng offline
+        const earned = cappedSec * secPower;
+        state.gold += earned;
+        const banner = document.getElementById("offlineBanner");
+        banner.textContent = `Khi bạn nghỉ (${cappedSec}s), máy đã đào thêm +${formatNum(earned)} vàng!`;
+        banner.style.display = "block";
+        setTimeout(() => { banner.style.display = "none"; }, 5000);
+      }
+    }
+
+    function renderShop() {
+      const shopList = document.getElementById("shopList");
+      shopList.innerHTML = "";
+      for (const def of UPGRADE_DEFS) {
+        const lv = state.upgrades[def.id] || 0;
+        const cost = getCost(def);
+        const canBuy = state.gold >= cost;
+
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `
+          <div class="item-info">
+            <div class="item-name">${def.name}<span class="item-level">Lv.${lv}</span></div>
+            <div class="item-desc">${def.desc}</div>
+          </div>
+          <button class="buy-btn" ${canBuy ? "" : "disabled"}>${formatNum(cost)} 🟡</button>
+        `;
+        el.querySelector("button").addEventListener("click", () => buyUpgrade(def));
+        shopList.appendChild(el);
+      }
+    }
+
+    function updateUI() {
+      document.getElementById("gold").textContent = `${formatNum(state.gold)} 🟡`;
+      document.getElementById("perClick").textContent = `+${formatNum(getClickPower())}`;
+      document.getElementById("perSec").textContent = formatNum(getSecPower());
+      const buttons = document.querySelectorAll(".buy-btn");
+      UPGRADE_DEFS.forEach((def, idx) => {
+        if (buttons[idx]) buttons[idx].disabled = state.gold < getCost(def);
+      });
+    }
+
+    function buyUpgrade(def) {
+      const cost = getCost(def);
+      if (state.gold < cost) return;
+      state.gold -= cost;
+      state.upgrades[def.id] = (state.upgrades[def.id] || 0) + 1;
+      tg?.HapticFeedback?.impactOccurred("medium");
+      saveState();
+      renderShop();
+      updateUI();
+    }
+
+    function spawnFloat(x, y, text) {
+      const el = document.createElement("div");
+      el.className = "float-text";
+      el.textContent = text;
+      el.style.left = `${x - 16}px`;
+      el.style.top = `${y - 24}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+    }
+
+    document.getElementById("mineBtn").addEventListener("click", (e) => {
+      const add = getClickPower();
+      state.gold += add;
+      tg?.HapticFeedback?.impactOccurred("light");
+      spawnFloat(e.clientX || window.innerWidth / 2, e.clientY || 240, `+${formatNum(add)}`);
+      updateUI();
+    });
+
+    // Tự động đào mỗi 0.25 giây cho số nhảy mượt
+    setInterval(() => {
+      const add = getSecPower() / 4;
+      if (add > 0) {
+        state.gold += add;
+        updateUI();
+      }
+    }, 250);
+
+    // Tự động lưu mỗi 5 giây
+    setInterval(saveState, 5000);
+    window.addEventListener("beforeunload", saveState);
+
+    checkOfflineEarnings();
+    renderShop();
+    updateUI();
   </script>
 </body>
 </html>
