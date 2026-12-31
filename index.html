@@ -1,1 +1,644 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Máy Đào Vàng</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #111117;
+      --card: #1c1c26;
+      --gold: #f5b942;
+      --gold-dark: #c98a12;
+      --text: #f3f3f8;
+      --muted: #9b9bb0;
+      --green: #2ecc71;
+      --fever: #ff6b35;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 74px;
+    }
+    header {
+      padding: 16px 16px 10px;
+      text-align: center;
+      background: linear-gradient(180deg, #1d170e 0%, var(--bg) 100%);
+    }
+    .user-name { font-size: 13px; color: var(--muted); }
+    .gold-display {
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--gold);
+      margin: 4px 0;
+      text-shadow: 0 2px 14px rgba(245, 185, 66, 0.28);
+    }
+    .stats { font-size: 13px; color: var(--muted); }
+    .banner {
+      margin: 8px 16px 0;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      text-align: center;
+      display: none;
+    }
+    .banner.offline {
+      background: rgba(46, 204, 113, 0.14);
+      border: 1px solid rgba(46, 204, 113, 0.4);
+      color: #a8f0c6;
+    }
+    .banner.fever {
+      display: block;
+      background: rgba(255, 107, 53, 0.18);
+      border: 1px solid rgba(255, 107, 53, 0.55);
+      color: #ffd0bd;
+      font-weight: 700;
+    }
+
+    .panel { display: none; padding: 12px 16px 18px; flex-direction: column; gap: 10px; }
+    .panel.active { display: flex; }
+
+    .mine-area { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 0 14px; }
+    .mine-btn {
+      width: 186px;
+      height: 186px;
+      border-radius: 50%;
+      border: 6px solid var(--gold-dark);
+      background: radial-gradient(circle at 35% 30%, #ffe38a, var(--gold) 58%, #b37000 100%);
+      box-shadow: 0 10px 30px rgba(245, 185, 66, 0.32), inset 0 -8px 18px rgba(0, 0, 0, 0.25);
+      font-size: 62px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .mine-btn span { font-size: 13px; font-weight: 900; color: #361f00; margin-top: 4px; }
+    .mine-btn:active { transform: scale(0.93); }
+
+    .fever-box { width: 100%; max-width: 340px; }
+    .fever-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .prog-wrap { width: 100%; height: 8px; background: #292938; border-radius: 999px; overflow: hidden; }
+    .prog-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--fever)); transition: width 0.2s; }
+
+    .float-text {
+      position: fixed;
+      font-weight: 900;
+      font-size: 20px;
+      color: var(--gold);
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+      z-index: 99;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-65px) scale(1.15); }
+    }
+
+    .section-title { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .card-col { flex-direction: column; align-items: stretch; }
+    .card-title { font-weight: 800; font-size: 15px; }
+    .badge { color: var(--gold); font-size: 12px; margin-left: 6px; }
+    .card-desc { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+    .btn {
+      background: var(--gold);
+      color: #241500;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-weight: 800;
+      font-size: 13px;
+      min-width: 90px;
+      cursor: pointer;
+    }
+    .btn:disabled { background: #2d2d3c; color: #6c6c82; cursor: not-allowed; }
+    .btn.secondary { background: #2b2b3a; color: var(--text); }
+    .btn.done { background: rgba(46, 204, 113, 0.2); color: #a8f0c6; }
+
+    .daily-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .day-box {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 9px 6px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .day-box.today { border-color: var(--gold); background: rgba(245, 185, 66, 0.14); }
+    .day-box.claimed { opacity: 0.6; border-color: var(--green); }
+    .day-box .rew { color: var(--gold); font-weight: 800; margin-top: 3px; }
+
+    .row-kv { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+    .toast {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #232332;
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 120;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: #16161f;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 60;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 19px; }
+    .nav-btn.active { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <header>
+    <div class="user-name" id="userName">Xin chào thợ mỏ!</div>
+    <div class="gold-display" id="gold">0 🟡</div>
+    <div class="stats">
+      Chạm: <strong id="perClick">+1</strong> | Tự động: <strong id="perSec">0</strong>/giây
+    </div>
+  </header>
+
+  <div class="banner offline" id="offlineBanner"></div>
+  <div class="banner fever" id="feverBanner" style="display:none;">🔥 SỐT VÀNG x2 ĐANG BẬT: <span id="feverLeft">15</span>s</div>
+
+  <!-- TAB 1: MỎ VÀNG -->
+  <section class="panel active" id="panel-mine">
+    <div class="mine-area">
+      <button class="mine-btn" id="mineBtn">
+        ⛏️
+        <span>CHẠM ĐÀO</span>
+      </button>
+      <div class="fever-box">
+        <div class="fever-label">
+          <span>Năng lượng Sốt Vàng</span>
+          <span id="feverText">0%</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-bar" id="feverBar"></div></div>
+      </div>
+    </div>
+    <div class="section-title">Nâng cấp &amp; Treo máy</div>
+    <div id="shopList"></div>
+  </section>
+
+  <!-- TAB 2: NHIỆM VỤ & ĐIỂM DANH -->
+  <section class="panel" id="panel-quests">
+    <div class="section-title">Điểm danh hằng ngày (Chuỗi: <span id="streakText">0</span> ngày)</div>
+    <div class="daily-grid" id="dailyGrid"></div>
+    <button class="btn" id="claimDailyBtn" style="width:100%;padding:12px;">Nhận thưởng hôm nay</button>
+
+    <div class="section-title" style="margin-top:6px;">Nhiệm vụ</div>
+    <div id="questList"></div>
+  </section>
+
+  <!-- TAB 3: MỜI BẠN -->
+  <section class="panel" id="panel-invite">
+    <div class="card card-col">
+      <div class="card-title">Link mời bạn bè</div>
+      <div class="card-desc" id="refLinkText">Đang tải...</div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn" style="flex:1;" id="copyRefBtn">Sao chép link</button>
+        <button class="btn secondary" id="claimRefBonusBtn">Nhận +150 🟡</button>
+      </div>
+    </div>
+    <div class="card card-col">
+      <div class="row-kv"><span>Người đã mời (local)</span><strong id="invitedCount">0</strong></div>
+      <div class="row-kv"><span>Mã người giới thiệu</span><strong id="referredByText">Không có</strong></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: VÍ (PHIẾU RÚT MÔ PHỎNG) -->
+  <section class="panel" id="panel-wallet">
+    <div class="card card-col">
+      <div class="row-kv"><span>Mã thành viên</span><strong id="memberCode">0000000000</strong></div>
+      <div class="row-kv"><span>Số dư hiện tại</span><strong id="walletGold">0 🟡</strong></div>
+      <div class="row-kv"><span>Tài khoản liên kết</span><strong id="linkedAccText">Chưa liên kết</strong></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <button class="btn secondary" id="linkAccBtn">Liên kết TK</button>
+        <button class="btn" id="withdrawBtn">Tạo phiếu rút</button>
+      </div>
+      <div class="card-desc" style="margin-top:6px;">Bản mô phỏng/phiếu yêu cầu nội bộ — chưa gắn rút tiền thật.</div>
+    </div>
+    <div class="section-title">Phiếu rút &amp; Lịch sử</div>
+    <div id="walletHistory"></div>
+  </section>
+
+  <nav>
+    <button class="nav-btn active" data-tab="mine"><span class="ico">⛏️</span>Mỏ vàng</button>
+    <button class="nav-btn" data-tab="quests"><span class="ico">🎁</span>Nhiệm vụ</button>
+    <button class="nav-btn" data-tab="invite"><span class="ico">👥</span>Mời bạn</button>
+    <button class="nav-btn" data-tab="wallet"><span class="ico">💼</span>Ví</button>
+  </nav>
+
+  <script>
+    const BOT_USERNAME = "MayDaoVang_bot";
+    const SAVE_KEY = "may_dao_vang_idle_v3";
+    const DAILY_REWARDS = [50, 100, 180, 300, 500, 800, 1500];
+
+    const UPGRADE_DEFS = [
+      { id: "pickaxe", name: "Cuốc xịn", desc: "+1 vàng mỗi lần chạm", baseCost: 15, mult: 1.45, clickAdd: 1, secAdd: 0 },
+      { id: "worker",  name: "Thợ đào phụ", desc: "Tự động +1 vàng/giây", baseCost: 50, mult: 1.5, clickAdd: 0, secAdd: 1 },
+      { id: "cart",    name: "Xe goòng", desc: "Tự động +5 vàng/giây", baseCost: 220, mult: 1.55, clickAdd: 0, secAdd: 5 },
+      { id: "drill",   name: "Máy khoan hơi", desc: "Tự động +20 vàng/giây", baseCost: 900, mult: 1.6, clickAdd: 0, secAdd: 20 },
+      { id: "mine",    name: "Mỏ vàng tự động", desc: "Tự động +100 vàng/giây", baseCost: 4200, mult: 1.65, clickAdd: 0, secAdd: 100 }
+    ];
+
+    const QUEST_DEFS = [
+      { id: "q_tap_50", name: "Gõ cuốc khởi động", desc: "Chạm đào 50 lần", target: 50, reward: 120, type: "taps" },
+      { id: "q_gold_500", name: "Túi vàng đầu tiên", desc: "Kiếm tổng 500 vàng", target: 500, reward: 250, type: "totalGold" },
+      { id: "q_upg_5", name: "Mở rộng mỏ", desc: "Mua tổng 5 cấp nâng cấp", target: 5, reward: 400, type: "totalUpgrades" }
+    ];
+
+    const tg = window.Telegram?.WebApp;
+    let userId = "guest";
+    let startParam = "";
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe?.user;
+      if (u) {
+        userId = String(u.id);
+        document.getElementById("userName").textContent = `Xin chào, ${u.first_name}!`;
+      }
+      startParam = tg.initDataUnsafe?.start_param || "";
+    }
+
+    const defaultState = {
+      gold: 0,
+      totalGold: 0,
+      taps: 0,
+      lastTime: Date.now(),
+      upgrades: { pickaxe: 0, worker: 0, cart: 0, drill: 0, mine: 0 },
+      claimedQuests: {},
+      daily: { streak: 0, lastClaimDate: "" },
+      referredBy: "",
+      refBonusClaimed: false,
+      invitedCount: 0,
+      linkedAccount: "",
+      withdrawals: []
+    };
+
+    let state = loadState();
+    if (startParam.startsWith("ref_") && !state.referredBy && startParam !== `ref_${userId}`) {
+      state.referredBy = startParam;
+    }
+
+    let feverCharge = 0;
+    let feverUntil = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const p = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...p,
+          upgrades: { ...defaultState.upgrades, ...(p.upgrades || {}) },
+          daily: { ...defaultState.daily, ...(p.daily || {}) },
+          claimedQuests: p.claimedQuests || {},
+          withdrawals: Array.isArray(p.withdrawals) ? p.withdrawals : []
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      state.lastTime = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+    }
+
+    function isFeverActive() { return Date.now() < feverUntil; }
+    function getMult() { return isFeverActive() ? 2 : 1; }
+    function getCost(def) { return Math.floor(def.baseCost * Math.pow(def.mult, state.upgrades[def.id] || 0)); }
+    function getClickPower() { return (1 + UPGRADE_DEFS.reduce((s, d) => s + (state.upgrades[d.id] || 0) * d.clickAdd, 0)) * getMult(); }
+    function getSecPower() { return UPGRADE_DEFS.reduce((s, d) => s + (state.upgrades[d.id] || 0) * d.secAdd, 0) * getMult(); }
+    function getTotalUpgrades() { return Object.values(state.upgrades).reduce((a, b) => a + b, 0); }
+    function fmt(n) { return Math.floor(n).toLocaleString("vi-VN"); }
+
+    function addGold(n) {
+      state.gold += n;
+      state.totalGold += n;
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function yesterdayKey() {
+      const d = new Date(Date.now() - 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function checkOfflineEarnings() {
+      const diff = Math.floor((Date.now() - state.lastTime) / 1000);
+      const baseSec = UPGRADE_DEFS.reduce((s, d) => s + (state.upgrades[d.id] || 0) * d.secAdd, 0);
+      if (diff >= 5 && baseSec > 0) {
+        const capped = Math.min(diff, 8 * 3600);
+        const earned = capped * baseSec;
+        addGold(earned);
+        const banner = document.getElementById("offlineBanner");
+        banner.textContent = `Khi bạn nghỉ (${capped}s), máy đã đào thêm +${fmt(earned)} vàng!`;
+        banner.style.display = "block";
+        setTimeout(() => { banner.style.display = "none"; }, 5500);
+      }
+    }
+
+    function renderShop() {
+      const list = document.getElementById("shopList");
+      list.innerHTML = "";
+      UPGRADE_DEFS.forEach(def => {
+        const lv = state.upgrades[def.id] || 0;
+        const cost = getCost(def);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div>
+            <div class="card-title">${def.name}<span class="badge">Lv.${lv}</span></div>
+            <div class="card-desc">${def.desc}</div>
+          </div>
+          <button class="btn" ${state.gold >= cost ? "" : "disabled"}>${fmt(cost)} 🟡</button>
+        `;
+        card.querySelector("button").onclick = () => {
+          const curCost = getCost(def);
+          if (state.gold < curCost) return;
+          state.gold -= curCost;
+          state.upgrades[def.id] = lv + 1;
+          tg?.HapticFeedback?.impactOccurred("medium");
+          saveState();
+          renderAll();
+        };
+        list.appendChild(card);
+      });
+    }
+
+    function renderQuestsAndDaily() {
+      const today = todayKey();
+      const yest = yesterdayKey();
+      const claimedToday = state.daily.lastClaimDate === today;
+      let streak = state.daily.streak;
+      if (!claimedToday && state.daily.lastClaimDate && state.daily.lastClaimDate !== yest) streak = 0;
+      document.getElementById("streakText").textContent = streak;
+
+      const nextIdx = claimedToday ? Math.max(0, (streak - 1) % 7) : streak % 7;
+      const grid = document.getElementById("dailyGrid");
+      grid.innerHTML = "";
+      DAILY_REWARDS.forEach((rew, i) => {
+        const isClaimed = claimedToday ? i <= nextIdx : i < nextIdx;
+        const box = document.createElement("div");
+        box.className = `day-box ${i === nextIdx ? "today" : ""} ${isClaimed ? "claimed" : ""}`;
+        box.innerHTML = `<div>Ngày ${i + 1}</div><div class="rew">+${rew} 🟡</div>`;
+        grid.appendChild(box);
+      });
+
+      const dailyBtn = document.getElementById("claimDailyBtn");
+      dailyBtn.disabled = claimedToday;
+      dailyBtn.textContent = claimedToday ? "Đã điểm danh hôm nay ✅" : `Nhận +${DAILY_REWARDS[nextIdx]} 🟡`;
+
+      const qList = document.getElementById("questList");
+      qList.innerHTML = "";
+      QUEST_DEFS.forEach(q => {
+        const cur = q.type === "taps" ? state.taps : q.type === "totalGold" ? Math.floor(state.totalGold) : getTotalUpgrades();
+        const done = !!state.claimedQuests[q.id];
+        const ready = cur >= q.target && !done;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div>
+            <div class="card-title">${q.name}</div>
+            <div class="card-desc">${q.desc} (${fmt(Math.min(cur, q.target))}/${fmt(q.target)})</div>
+          </div>
+          <button class="btn ${done ? "done" : ""}" ${ready ? "" : "disabled"}>${done ? "Đã nhận" : `+${q.reward} 🟡`}</button>
+        `;
+        card.querySelector("button").onclick = () => {
+          if (!ready) return;
+          state.claimedQuests[q.id] = true;
+          addGold(q.reward);
+          tg?.HapticFeedback?.notificationOccurred("success");
+          saveState();
+          renderAll();
+          showToast(`Nhận +${q.reward} vàng!`);
+        };
+        qList.appendChild(card);
+      });
+    }
+
+    function renderInvite() {
+      const refUrl = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
+      document.getElementById("refLinkText").textContent = refUrl;
+      document.getElementById("invitedCount").textContent = state.invitedCount;
+      document.getElementById("referredByText").textContent = state.referredBy || "Không có";
+      const bonusBtn = document.getElementById("claimRefBonusBtn");
+      bonusBtn.disabled = !state.referredBy || state.refBonusClaimed;
+      bonusBtn.textContent = state.refBonusClaimed ? "Đã nhận" : "Nhận +150 🟡";
+    }
+
+    function renderWallet() {
+      const code = String(userId).replace(/\D/g, "").padStart(10, "0").slice(-10);
+      document.getElementById("memberCode").textContent = code;
+      document.getElementById("walletGold").textContent = `${fmt(state.gold)} 🟡`;
+      document.getElementById("linkedAccText").textContent = state.linkedAccount || "Chưa liên kết";
+      const hist = document.getElementById("walletHistory");
+      hist.innerHTML = state.withdrawals.length
+        ? state.withdrawals.map(w => `
+            <div class="card">
+              <div>
+                <div class="card-title">-${fmt(w.amount)} 🟡 • ${w.status}</div>
+                <div class="card-desc">${w.account} • ${w.time}</div>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="card"><div class="card-desc">Chưa có phiếu rút nào.</div></div>`;
+    }
+
+    function updateHeader() {
+      document.getElementById("gold").textContent = `${fmt(state.gold)} 🟡`;
+      document.getElementById("perClick").textContent = `+${fmt(getClickPower())}`;
+      document.getElementById("perSec").textContent = fmt(getSecPower());
+
+      const feverBanner = document.getElementById("feverBanner");
+      if (isFeverActive()) {
+        feverBanner.style.display = "block";
+        document.getElementById("feverLeft").textContent = Math.ceil((feverUntil - Date.now()) / 1000);
+        document.getElementById("feverText").textContent = "x2 ĐANG BẬT";
+        document.getElementById("feverBar").style.width = `${Math.max(0, ((feverUntil - Date.now()) / 15000) * 100)}%`;
+      } else {
+        feverBanner.style.display = "none";
+        document.getElementById("feverText").textContent = `${Math.floor(feverCharge)}%`;
+        document.getElementById("feverBar").style.width = `${feverCharge}%`;
+      }
+
+      document.querySelectorAll("#shopList .btn").forEach((btn, i) => {
+        btn.disabled = state.gold < getCost(UPGRADE_DEFS[i]);
+      });
+    }
+
+    function renderAll() {
+      updateHeader();
+      renderShop();
+      renderQuestsAndDaily();
+      renderInvite();
+      renderWallet();
+    }
+
+    function spawnFloat(x, y, text) {
+      const el = document.createElement("div");
+      el.className = "float-text";
+      el.textContent = text;
+      el.style.left = `${x - 20}px`;
+      el.style.top = `${y - 24}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+    }
+
+    document.getElementById("mineBtn").addEventListener("click", (e) => {
+      const add = getClickPower();
+      addGold(add);
+      state.taps += 1;
+      if (!isFeverActive()) {
+        feverCharge = Math.min(100, feverCharge + 5);
+        if (feverCharge >= 100) {
+          feverCharge = 0;
+          feverUntil = Date.now() + 15000;
+          tg?.HapticFeedback?.notificationOccurred("success");
+          showToast("🔥 Kích hoạt Sốt Vàng x2 trong 15 giây!");
+        }
+      }
+      tg?.HapticFeedback?.impactOccurred("light");
+      spawnFloat(e.clientX || window.innerWidth / 2, e.clientY || 280, `+${fmt(add)}`);
+      updateHeader();
+    });
+
+    document.getElementById("claimDailyBtn").onclick = () => {
+      const today = todayKey();
+      if (state.daily.lastClaimDate === today) return;
+      const yest = yesterdayKey();
+      state.daily.streak = state.daily.lastClaimDate === yest ? state.daily.streak + 1 : 1;
+      state.daily.lastClaimDate = today;
+      const rew = DAILY_REWARDS[(state.daily.streak - 1) % 7];
+      addGold(rew);
+      tg?.HapticFeedback?.notificationOccurred("success");
+      saveState();
+      renderAll();
+      showToast(`Điểm danh +${rew} vàng!`);
+    };
+
+    document.getElementById("copyRefBtn").onclick = () => {
+      const url = `https://t.me/${BOT_USERNAME}?start=ref_${userId}`;
+      navigator.clipboard?.writeText(url);
+      showToast("Đã sao chép link mời!");
+    };
+
+    document.getElementById("claimRefBonusBtn").onclick = () => {
+      if (!state.referredBy || state.refBonusClaimed) return;
+      state.refBonusClaimed = true;
+      addGold(150);
+      saveState();
+      renderAll();
+      showToast("Nhận +150 vàng giới thiệu!");
+    };
+
+    document.getElementById("linkAccBtn").onclick = () => {
+      const v = prompt("Nhập nhãn tài khoản / ví nhận (mô phỏng):", state.linkedAccount);
+      if (v === null) return;
+      state.linkedAccount = v.trim();
+      saveState();
+      renderWallet();
+      showToast("Đã cập nhật liên kết");
+    };
+
+    document.getElementById("withdrawBtn").onclick = () => {
+      if (!state.linkedAccount) return showToast("Hãy liên kết tài khoản trước");
+      const amt = Number(prompt("Nhập số vàng muốn tạo phiếu rút (tối thiểu 500):"));
+      if (!amt || amt < 500 || amt > state.gold) return showToast("Số vàng không hợp lệ hoặc không đủ");
+      state.gold -= amt;
+      state.withdrawals.unshift({
+        amount: amt,
+        account: state.linkedAccount,
+        status: "Chờ duyệt",
+        time: new Date().toLocaleString("vi-VN")
+      });
+      saveState();
+      renderAll();
+      showToast("Đã tạo phiếu rút chờ duyệt");
+    };
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    setInterval(() => {
+      const add = getSecPower() / 4;
+      if (add > 0) {
+        addGold(add);
+      }
+      updateHeader();
+    }, 250);
+
+    setInterval(saveState, 5000);
+    window.addEventListener("beforeunload", saveState);
+
+    checkOfflineEarnings();
+    renderAll();
+  </script>
+</body>
+</html>
 
